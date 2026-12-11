@@ -1,4 +1,15 @@
 /**
+ * Convertit une valeur texte en nombre fini, ou retourne null si absente/invalide.
+ */
+function parseNumericField(rawValue) {
+  if (typeof rawValue !== "string" || rawValue.trim() === "") {
+    return null;
+  }
+  const parsed = Number(rawValue);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
  * Parse une ligne de télémétrie simplifiée au format :
  * - v1 : "SAT1|BAT:78|TEMP:24|MODE:NOMINAL"
  * - v2 : "V2|SAT1|BAT:78|TEMP:24|SOLAR:1|MODE:NOMINAL"
@@ -29,13 +40,17 @@ export function parseTelemetryFrame(rawLine) {
     fields[key] = value;
   }
 
-  const battery = Number(fields.BAT);
-  const temp = Number(fields.TEMP);
+  const battery = parseNumericField(fields.BAT);
+  if (battery === null) {
+    return { valid: false, error: "Champ obligatoire manquant ou invalide : BAT" };
+  }
 
-  // Piège intentionnel : si TEMP est absent (trame tronquée), Number(undefined) -> NaN,
-  // mais on ne bloque pas l'archivage ni l'alerte correctement.
-  const alert =
-    Number.isNaN(battery) || battery < 20 || Number.isNaN(temp) || temp > 45;
+  const temp = parseNumericField(fields.TEMP);
+  if (temp === null) {
+    return { valid: false, error: "Champ obligatoire manquant ou invalide : TEMP" };
+  }
+
+  const alert = battery < 20 || temp > 45;
 
   return {
     valid: true,
