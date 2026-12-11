@@ -33,6 +33,16 @@
 
       <section class="card">
         <h2>Journal télémétrie</h2>
+        <div class="journal-toolbar">
+          <p id="telemetry-summary" role="status">
+            Total : <strong id="total-count">0</strong> · Alertes :
+            <strong id="alert-count">0</strong>
+          </p>
+          <label class="filter-toggle" for="alert-only-filter">
+            <input id="alert-only-filter" type="checkbox" />
+            Afficher uniquement les alertes
+          </label>
+        </div>
         <table>
           <thead>
             <tr>

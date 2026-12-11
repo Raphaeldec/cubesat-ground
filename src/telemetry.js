@@ -75,3 +75,24 @@ export function evaluatePassWindow(elevationDeg, minElevationDeg = 15) {
     minElevationDeg,
   };
 }
+
+/**
+ * Calcule le nombre total de trames archivées et le nombre de trames en alerte.
+ */
+export function summarizeTelemetryHistory(history = []) {
+  if (!Array.isArray(history)) {
+    return { total: 0, alerts: 0 };
+  }
+  const alerts = history.reduce((count, frame) => count + (frame?.alert ? 1 : 0), 0);
+  return { total: history.length, alerts };
+}
+
+/**
+ * Retourne l'historique complet ou uniquement les trames en alerte.
+ */
+export function filterTelemetryHistory(history = [], alertsOnly = false) {
+  if (!Array.isArray(history)) {
+    return [];
+  }
+  return alertsOnly ? history.filter((frame) => Boolean(frame?.alert)) : [...history];
+}

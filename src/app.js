@@ -1,13 +1,28 @@
-import { parseTelemetryFrame, evaluatePassWindow } from "./telemetry.js";
+import {
+  parseTelemetryFrame,
+  evaluatePassWindow,
+  summarizeTelemetryHistory,
+  filterTelemetryHistory,
+} from "./telemetry.js";
 
-const history = [];
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 export function initApp(doc = document) {
+  const history = [];
   const form = doc.getElementById("telemetry-form");
   const input = doc.getElementById("telemetry-input");
   const elevationInput = doc.getElementById("elevation-input");
   const passStatus = doc.getElementById("pass-status");
   const feedback = doc.getElementById("feedback");
+  const totalCount = doc.getElementById("total-count");
+  const alertCount = doc.getElementById("alert-count");
+  const alertOnlyFilter = doc.getElementById("alert-only-filter");
   const tbody = doc.getElementById("telemetry-rows");
 
   if (!form || !input || !tbody) return;
@@ -25,8 +40,35 @@ export function initApp(doc = document) {
     }
   };
 
+  const renderJournal = () => {
+    const { total, alerts } = summarizeTelemetryHistory(history);
+    if (totalCount) totalCount.textContent = String(total);
+    if (alertCount) alertCount.textContent = String(alerts);
+
+    const visibleRows = filterTelemetryHistory(
+      history,
+      Boolean(alertOnlyFilter?.checked)
+    );
+
+    tbody.innerHTML = visibleRows
+      .map(
+        (item) => `
+        <tr>
+          <td>${escapeHtml(item.satId)}</td>
+          <td>${escapeHtml(item.version)}</td>
+          <td>${Number.isNaN(item.battery) ? "N/A" : `${item.battery}%`}</td>
+          <td>${Number.isNaN(item.temp) ? "N/A" : `${item.temp}°C`}</td>
+          <td>${escapeHtml(item.mode)}</td>
+          <td>${item.alert ? "ALERTE" : "OK"}</td>
+        </tr>`
+      )
+      .join("");
+  };
+
   elevationInput?.addEventListener("input", updatePass);
+  alertOnlyFilter?.addEventListener("change", renderJournal);
   updatePass();
+  renderJournal();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -44,20 +86,7 @@ export function initApp(doc = document) {
       : `Trame ${parsed.version} archivée pour ${parsed.satId}`;
     feedback.className = parsed.alert ? "feedback alert" : "feedback ok";
 
-    tbody.innerHTML = history
-      .map(
-        (item) => `
-        <tr>
-          <td>${item.satId}</td>
-          <td>${item.version}</td>
-          <td>${Number.isNaN(item.battery) ? "N/A" : `${item.battery}%`}</td>
-          <td>${Number.isNaN(item.temp) ? "N/A" : `${item.temp}°C`}</td>
-          <td>${item.mode}</td>
-          <td>${item.alert ? "ALERTE" : "OK"}</td>
-        </tr>`
-      )
-      .join("");
-
+    renderJournal();
     input.value = "";
   });
 }
