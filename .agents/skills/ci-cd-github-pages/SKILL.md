@@ -16,11 +16,13 @@ Le workflow s'exécute sur `push` et `pull_request` vers `main` (et via `workflo
 1. **`test-and-verify`** :
    - Node.js `24` (`actions/setup-node@v7`, cache `npm`).
    - `npm ci` (nécessite que `package.json` et `package-lock.json` soient synchronisés).
-   - `npm run test:unit`.
+   - `npm run test:coverage` puis génération locale de `badges/coverage.svg` et `coverage/index.html` via `.github/scripts/generate-coverage-badge.mjs`.
    - `npx playwright install --with-deps --only-shell chromium`.
    - `npm run test:e2e` (publie l'artefact `playwright-report/` en cas d'échec).
+   - Publie l'artefact `coverage-site`.
 2. **`deploy-pages`** (`needs: test-and-verify`, uniquement après réussite) :
-   - Empaquette uniquement le dossier `src` (`actions/upload-pages-artifact@v5` avec `path: "src"`).
+   - Assemble `_site/` à partir de `src/` et de l'artefact `coverage-site` (`badges/coverage.svg`, `coverage/index.html`).
+   - Empaquette `_site` (`actions/upload-pages-artifact@v5` avec `path: "_site"`).
    - Déploie sur l'environnement `github-pages`.
 
 ## Règles de compatibilité obligatoires
